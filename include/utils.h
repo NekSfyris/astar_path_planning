@@ -1,6 +1,7 @@
 #ifndef UTILS_H
 #define UTILS_H
 
+#include <algorithm>
 #include <vector>
 #include <memory>
 #include <cmath>
@@ -63,8 +64,8 @@ inline int calcCostEuclidean(std::shared_ptr<Node> current, const Node& neighbor
     int dx = neighbor.row - current->row;
     int dy = neighbor.col - current->col;
     
-    int cost = std::sqrt(dx * dx + dy * dy);
-    cost *= 10; // just for simplicity in numbers
+    // Scale by 10 before rounding, so a straight step costs 10 and a diagonal step costs 14
+    int cost = static_cast<int>(10.0 * std::sqrt(dx * dx + dy * dy));
 
     return cost;
 }
@@ -75,8 +76,8 @@ inline int calcCostEuclidean(const Node& current, std::shared_ptr<Node> neighbor
     int dx = neighbor->row - current.row;
     int dy = neighbor->col - current.col;
     
-    int cost = std::sqrt(dx * dx + dy * dy);
-    cost *= 10; // just for simplicity in numbers
+    // Scale by 10 before rounding, so a straight step costs 10 and a diagonal step costs 14
+    int cost = static_cast<int>(10.0 * std::sqrt(dx * dx + dy * dy));
 
     return cost;
 }
@@ -87,8 +88,8 @@ inline int calcCostEuclidean(const Node& current, const Node& neighbor)
     int dx = neighbor.row - current.row;
     int dy = neighbor.col - current.col;
     
-    int cost = std::sqrt(dx * dx + dy * dy);
-    cost *= 10; // just for simplicity in numbers
+    // Scale by 10 before rounding, so a straight step costs 10 and a diagonal step costs 14
+    int cost = static_cast<int>(10.0 * std::sqrt(dx * dx + dy * dy));
 
     return cost;
 }
@@ -115,8 +116,11 @@ inline int calcHeuristicEuclidean(std::shared_ptr<Node> current, std::shared_ptr
     int dx = goal->row - current->row;
     int dy = goal->col - current->col;
     
-    int cost = std::sqrt(dx * dx + dy * dy);
-    cost *= 10; // just for simplicity in numbers
+    // Octile distance, the exact cost of the shortest 8-connected path on an empty grid
+    // with straight steps of 10 and diagonal steps of 14, so it never overestimates
+    int adx = std::abs(dx);
+    int ady = std::abs(dy);
+    int cost = 10 * std::max(adx, ady) + 4 * std::min(adx, ady);
 
     return cost;
 }
@@ -127,8 +131,11 @@ inline int calcHeuristicEuclidean(const Node& current, std::shared_ptr<Node> goa
     int dx = goal->row - current.row;
     int dy = goal->col - current.col;
     
-    int cost = std::sqrt(dx * dx + dy * dy);
-    cost *= 10; // just for simplicity in numbers
+    // Octile distance, the exact cost of the shortest 8-connected path on an empty grid
+    // with straight steps of 10 and diagonal steps of 14, so it never overestimates
+    int adx = std::abs(dx);
+    int ady = std::abs(dy);
+    int cost = 10 * std::max(adx, ady) + 4 * std::min(adx, ady);
 
     return cost;
 }
@@ -139,8 +146,11 @@ inline int calcHeuristicEuclidean(std::shared_ptr<Node> current, const Node& goa
     int dx = goal.row - current->row;
     int dy = goal.col - current->col;
 
-    int cost = std::sqrt(dx * dx + dy * dy);
-    cost *= 10; // just for simplicity in numbers
+    // Octile distance, the exact cost of the shortest 8-connected path on an empty grid
+    // with straight steps of 10 and diagonal steps of 14, so it never overestimates
+    int adx = std::abs(dx);
+    int ady = std::abs(dy);
+    int cost = 10 * std::max(adx, ady) + 4 * std::min(adx, ady);
 
     return cost;
 }
