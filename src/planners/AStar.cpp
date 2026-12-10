@@ -1,21 +1,19 @@
-#include <A_star.h>
+#include "planners/AStar.h"
 
 
-// Default constructor
-AStar::AStar(Grid* grid): grid(grid)
+void AStar::reset()
 {
+    Planner::reset();
+    openList.clear();
+    closedList.clear();
 }
 
 void AStar::initPlanner(const Cell& start, const Cell& goal)
 {
  
     // Clear any previous path and open/closed lists
-    path_to_goal.clear();
-    openList.clear();
-    closedList.clear();
-
-    // initialize step counter of the planner
-    step_counter = 0;
+    reset();
+    goalCell = goal;
 
     // Cell objects to Node objects
     std::shared_ptr<Node> startNode = std::make_shared<Node>(start.row, start.col, 0, 0, nullptr);
@@ -28,12 +26,16 @@ void AStar::initPlanner(const Cell& start, const Cell& goal)
     openList.push_back(initNode);
 
     // update state
-    astarState = EXPLORING;
+    state = EXPLORING;
 
 }
 
-void AStar::step(const Cell& goal)
+void AStar::step()
 {
+    if(state != EXPLORING)
+        return;
+
+    const Cell& goal = goalCell;
 
     cout << "*********************************************************** Current step: " << step_counter << endl;
 
@@ -43,7 +45,7 @@ void AStar::step(const Cell& goal)
     // if no path found
     if(openList.empty()) 
     {
-        astarState = NO_PATH;
+        state = NO_PATH;
 
         return;
     }
@@ -126,7 +128,7 @@ void AStar::step(const Cell& goal)
         }
 
 
-        astarState = PATH_FOUND;
+        state = PATH_FOUND;
 
         return;
     }
@@ -281,125 +283,3 @@ void AStar::step(const Cell& goal)
 
     step_counter++;
 }
-
-
-// void AStar::recurseUpdateList(std::shared_ptr<Node> current, int curr_iter)
-// {
-
-//     // break the recursive function if we have reached the max iterations allowed
-//     if(curr_iter >= max_iter_recursive_list)
-//         return;
-
-//     //update each neighbor
-//     std::vector<Node> new_neighbors = grid->getNeighborCells(current);
-//     for(int i=0; i < new_neighbors.size(); i++)
-//     {
-//         Node new_neighbor = new_neighbors[i];
-
-//         // compute tentative g cost. Represents the cost to reach the neighbor through our current node
-//         int new_tentative_g_cost = closedList[closed_index]->g + calcCostEuclidean(closedList[closed_index], new_neighbor);
-
-//         if(new_tentative_g_cost < new_neighbor.g)
-//         {
-//             new_neighbor.g = new_tentative_g_cost;
-//             new_neighbor.parent = closedList[closed_index];
-
-//             // check if neighbor is in the closed list
-//             int closed_index = -1;
-//             for(int j=0; j < closedList.size(); j++) 
-//             {
-//                 std::shared_ptr<Node> closedNeighborNode = closedList[j];
-
-//                 if(closedNeighborNode->row == neighbor.row && closedNeighborNode->col == neighbor.col)
-//                 {
-//                     closed_index = j;
-//                     break;
-//                 }
-//             }
-
-//             if()
-//                 recurseUpdateList(, curr_iter++)
-//         }
-//     }
-// }
-
-
-// int AStar::calcCostEuclidean(std::shared_ptr<Node> current, const Node& neighbor)
-// {
-//     // Euclidean distance between current and neighbor node
-//     int dx = neighbor.row - current->row;
-//     int dy = neighbor.col - current->col;
-    
-//     int cost = std::sqrt(dx * dx + dy * dy);
-//     cost *= 10; // just for simplicity in numbers
-
-//     return cost;
-// }
-
-// int AStar::calcCostManhattan(const Node& current, const Node& neighbor)
-// {
-//     // Manhattan distance (sum of absolute differences in x and y)
-//     int dx = std::abs(neighbor.row - current.row);
-//     int dy = std::abs(neighbor.col - current.col);
-
-//     int cost = dx + dy;
-//     cost *= 10; // just for simplicity in numbers
-
-//     return cost;
-// }
-
-// int AStar::calcHeuristicEuclidean(std::shared_ptr<Node> current, std::shared_ptr<Node> goal)
-// {
-//     // Euclidean distance between current and neighbor node
-//     int dx = goal->row - current->row;
-//     int dy = goal->col - current->col;
-    
-//     int cost = std::sqrt(dx * dx + dy * dy);
-//     cost *= 10; // just for simplicity in numbers
-
-//     return cost;
-// }
-
-// int AStar::calcHeuristicEuclidean(const Node& current, std::shared_ptr<Node> goal)
-// {
-//     // Euclidean distance between current and neighbor node
-//     int dx = goal->row - current.row;
-//     int dy = goal->col - current.col;
-    
-//     int cost = std::sqrt(dx * dx + dy * dy);
-//     cost *= 10; // just for simplicity in numbers
-
-//     return cost;
-// }
-
-// int AStar::calcHeuristicManhattan(const Node& current, const Node& goal)
-// {
-//     // Manhattan distance (sum of absolute differences in x and y)
-//     int dx = std::abs(goal.row - current.row);
-//     int dy = std::abs(goal.col - current.col);
-
-//     int cost = dx + dy;
-//     cost *= 10; // just for simplicity in numbers
-
-//     return cost;
-// }
-
-std::vector<Cell> AStar::getPath()
-{
-
-    cout << "---------------------------------------------------" << endl;
-    cout << "Generating path!"<< endl;
-
-    // Goal reached, reconstruct the path
-    std::shared_ptr<Node> node = goalNode_ptr;
-
-    while(node != nullptr) 
-    {
-        printNode(node);
-        path_to_goal.insert(path_to_goal.begin(), Cell(node->row, node->col, grid->getNumRows(), grid->getNumColumns()));
-        node = node->parent;
-    }
-
-    return path_to_goal;
-}
-
