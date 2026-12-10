@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.2)
+cmake_minimum_required(VERSION 3.10)
 
 project(path_planning)
 
@@ -10,22 +10,25 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(SDL2 REQUIRED)
 
-# Source files
-file(GLOB SOURCE_FILES
-    src/*.cpp
+# Core library: grid + all planners
+add_library(planning_core STATIC
+    src/Cell.cpp
+    src/Grid.cpp
+    src/planners/Planner.cpp
+    src/planners/PlannerRegistry.cpp
+    src/planners/AStar.cpp
+    src/planners/BFS.cpp
 )
-
-# Header files
-file(GLOB HEADER_FILES
-    include/*.h
-)
+target_include_directories(planning_core PUBLIC include)
 
 # Create the executable
-add_executable(${PROJECT_NAME} ${SOURCE_FILES} ${HEADER_FILES})
+add_executable(${PROJECT_NAME} src/main.cpp)
+target_include_directories(${PROJECT_NAME} PRIVATE ${SDL2_INCLUDE_DIRS})
+target_link_libraries(${PROJECT_NAME} PRIVATE planning_core ${SDL2_LIBRARIES})
 
-target_include_directories(${PROJECT_NAME} PRIVATE include ${SDL2_INCLUDE_DIRS})
-target_link_libraries(${PROJECT_NAME} PRIVATE ${SDL2_LIBRARIES})
-
+# runs every planner on the same map
+add_executable(planner_bench tools/planner_bench.cpp)
+target_link_libraries(planner_bench PRIVATE planning_core)
 
 # Set the output directory to the project root
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR})
