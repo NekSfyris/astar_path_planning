@@ -21,8 +21,6 @@ public:
     Cell startCell;
     Cell goalCell;
 
-    std::vector<Node> getNeighborCells(const Node& node) const; // get all neighbours of current node
-    std::vector<Node> getNeighborCells(const Node* node) const; // get all neighbours of current node
     std::vector<Node> getNeighborCells(std::shared_ptr<Node> node) const; // get all neighbours of current node
     bool isCellBlocked(int row, int col) const; // check if cell is blocked
     void setCellBlocked(int row, int col); // set status of cell to blocked
