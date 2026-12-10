@@ -1,15 +1,53 @@
 #include <SDL.h>
 
-#include "A_star.h"
+#include <algorithm>
+#include <memory>
+#include <string>
+
 #include "Grid.h"
 #include "Cell.h"
 #include "utils.h"
+#include "planners/Planner.h"
+#include "planners/PlannerRegistry.h"
 
 
-int main(int argc, char* argv[]) 
+static void printControls()
+{
+    cout << endl << "#####-------------------------------------#####" << endl << endl;
+    cout << "Draw obstacles with the mouse (click and drag)." << endl;
+    cout << "Planners:";
+    for(const PlannerEntry& entry : plannerRegistry())
+        cout << "  [" << entry.hotkey << "] " << entry.key;
+    cout << endl;
+    cout << "ENTER/SPACE : start planning" << endl;
+}
+
+static void updateTitle(SDL_Window* window, const Planner& planner, int stepsPerFrame)
+{
+    std::string title = "Path Planning Grid - " + planner.name() + "  |  " + std::to_string(stepsPerFrame) + " steps/frame";
+    SDL_SetWindowTitle(window, title.c_str());
+}
+
+
+int main(int argc, char* argv[])
 {
 
-    // initialize SDL
+    // Get the planner the user pecified. Default is the first in the PlannerRegistry
+    const PlannerEntry* plannerEntry = &plannerRegistry().front();
+    if(argc > 1)
+    {
+        plannerEntry = findPlannerByKey(argv[1]);
+        if(plannerEntry == nullptr)
+        {
+            cerr << "Unknown planner '" << argv[1] << "'. Available:";
+            for(const PlannerEntry& entry : plannerRegistry())
+                cerr << " " << entry.key;
+            cerr << endl;
+            return 1;
+        }
+    }
+
+    // Initialize SDL
     if (SDL_Init(SDL_INIT_VIDEO) < 0) {
         SDL_Log("SDL could not initialize! SDL_Error: %s\n", SDL_GetError());
         return 1;
@@ -25,7 +63,7 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    // create a renderer
+    // Create a renderer
     SDL_Renderer* renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
     if (renderer == nullptr) {
         SDL_Log("Renderer could not be created! SDL_Error: %s\n", SDL_GetError());
@@ -33,11 +71,11 @@ int main(int argc, char* argv[])
     }
 
 
-    // grid parameters
+    // Grid parameters
     int numRows = 80;
     int numColumns = 80;
 
-    // cell size to fill the window
+    // Cell size to fill the window
     int cellSize = 800 / numColumns;
 
     int start_row = 5;
@@ -46,41 +84,20 @@ int main(int argc, char* argv[])
     int goal_col = 65;
 
 
-    // ------ INITIALIZE PLANNER OBJECTS -------------------------------
+    // Initialize the planner objects
     // define your grid, start point, and goal point
     Grid grid(numRows, numColumns);
     grid.startCell = Cell(start_row, start_col, numRows, numColumns);
     grid.goalCell = Cell(goal_row, goal_col, numRows, numColumns);
 
-    // instance of the AStar class
-    AStar a_star(&grid);
+    // Generic Planner interface
+    std::unique_ptr<Planner> planner = plannerEntry->create(&grid);
 
-    // DEFAULT OBSTACLES
-    // set specific cells as blocked
-    // for(int i=15; i<25; i++)
-    // {
-    //     for(int j=15; j<25; j++)
-    //     {
-    //         grid.setCellBlocked(j, i);
-    //     }
-    // }
-    // for(int i=45; i<55; i++)
-    // {
-    //     for(int j=45; j<55; j++)
-    //     {
-    //         grid.setCellBlocked(j, i);
-    //     }
-    // }
-
-    // ------------------------------------------------------------
-
-
-
-    // current state
+    // Current state
     SDLState currentState = OBSTACLE_SELECTION;
 
 
-    // param initialization
+    // Param initialization
     SDL_Event event;
     int startCellX = -1;
     int startCellY = -1;
@@ -88,182 +105,215 @@ int main(int argc, char* argv[])
     int endCellY = -1;
     bool selecting = false; // flag for selecting multiple cells for obstacles
     bool quit = false; // flag to quit
-    bool state_msg = false; // flag to give user a message based on the state
-    bool path_found = false; // flag to check if we need to paint pthe final path to goal
+    bool path_found = false; // flag to check if we need to paint the final path to goal
 
     std::vector<Cell> path_to_goal; // if we find a path to goal, store it here
 
-    // frame rate control
+    // Planner steps executed per rendered frame (+/- keys)
+    int stepsPerFrame = 1;
+
+    // Frame rate control
     const int FPS = 45;
     const int frameDelay = 1000 / FPS;
     Uint32 frameStart;
 
-    // main event loop
-    while (!quit) 
+    // Throw away the current search and go back to INIT
+    auto resetSearch = [&]() {
+        planner->reset();
+        path_to_goal.clear();
+        path_found = false;
+    };
+
+    // Print user guide
+    printControls();
+    updateTitle(window, *planner, stepsPerFrame);
+
+    // Main event loop
+    while (!quit)
     {
 
-        // initial frame time
+        // Initial frame time
         frameStart = SDL_GetTicks();
 
-        while(SDL_PollEvent(&event)) 
+        while(SDL_PollEvent(&event))
         {
-            if(event.type == SDL_QUIT) 
+            if(event.type == SDL_QUIT)
             {
                 quit = true;
             }
 
-            // we always initiate the process with the OBSTACLE_SELECTION state
-            if(currentState == OBSTACLE_SELECTION)
+            // Keyboard (any state)
+            if(event.type == SDL_KEYDOWN)
             {
+                SDL_Keycode key = event.key.keysym.sym;
 
-                // print user msg
-                if(state_msg == false)
+                // Planner selection keys ('1', '2', ...). SDL keycodes of printable keys equal their character
+                const PlannerEntry* selected = (key >= 0 && key < 128) ? findPlannerByHotkey(static_cast<char>(key)) : nullptr;
+
+                if(selected != nullptr)
                 {
-                    cout << "#####-----------------------------------------#####" << endl << endl;
-                    cout << "Select with your mouse more obstacles in the grid!" << endl;
-                    cout << "When you are done, press any key to do path-planning!" << endl;
-                    state_msg = true;
+                    plannerEntry = selected;
+                    planner = plannerEntry->create(&grid);
+                    path_to_goal.clear();
+                    path_found = false;
+                    cout << "Selected planner: " << planner->name() << endl;
+                    // while planning, switching planner immediately re-runs on the same obstacles
+                }
+                else if(key == SDLK_RETURN || key == SDLK_KP_ENTER || key == SDLK_SPACE)
+                {
+                    if(currentState == OBSTACLE_SELECTION)
+                    {
+                        resetSearch();
+                        currentState = PATH_PLANNING;
+                    }
+                }
+                else if(key == SDLK_r)
+                {
+                    resetSearch();
+                    currentState = OBSTACLE_SELECTION;
+                    cout << "Back to obstacle editing. Press ENTER/SPACE to plan again." << endl;
+                }
+                else if(key == SDLK_c && currentState == OBSTACLE_SELECTION)
+                {
+                    grid.cells.assign(numRows, std::vector<bool>(numColumns, false));
+                }
+                else if(key == SDLK_PLUS || key == SDLK_EQUALS || key == SDLK_KP_PLUS)
+                {
+                    stepsPerFrame = std::min(stepsPerFrame * 2, 512);
+                }
+                else if(key == SDLK_MINUS || key == SDLK_KP_MINUS)
+                {
+                    stepsPerFrame = std::max(stepsPerFrame / 2, 1);
                 }
 
-                if(event.type == SDL_MOUSEBUTTONDOWN) 
-                {
-                    //FOR SINGLE CELL
-                    // Handle mouse click events
-                    // int x = event.button.x / cellSize;
-                    // int y = event.button.y / cellSize;
-                    // Toggle the status of the clicked cell
-                    // grid.cells[x][y] = !grid.cells[x][y];
+                updateTitle(window, *planner, stepsPerFrame);
+            }
 
+            // Draw obstacles (only while editing)
+            if(currentState == OBSTACLE_SELECTION)
+            {
+                if(event.type == SDL_MOUSEBUTTONDOWN)
+                {
                     startCellX = event.button.x / cellSize;
                     startCellY = event.button.y / cellSize;
                     selecting = true;
-                } 
-                else if(event.type == SDL_MOUSEBUTTONUP) 
+                }
+                else if(event.type == SDL_MOUSEBUTTONUP)
                 {
                     endCellX = event.button.x / cellSize;
                     endCellY = event.button.y / cellSize;
                     selecting = false;
 
 
-                    // speciy the selected cells as blocked
-                    for(int i = startCellX; i <= endCellX; i++) 
+                    // Speciy the selected cells as blocked
+                    for(int i = startCellX; i <= endCellX; i++)
                     {
-                        for(int j = startCellY; j <= endCellY; j++) 
+                        for(int j = startCellY; j <= endCellY; j++)
                         {
                             grid.setCellBlocked(j, i);
                         }
                     }
 
-                } 
-                else if(event.type == SDL_MOUSEMOTION && selecting) 
+                }
+                else if(event.type == SDL_MOUSEMOTION && selecting)
                 {
-                    // continuously update the ending cell's coordinates
+                    // Continuously update the ending cell's coordinates
                     endCellX = event.motion.x / cellSize;
                     endCellY = event.motion.y / cellSize;
 
                     // Update the grid based on the selection
-                    for(int i = std::min(startCellX, endCellX); i <= std::max(startCellX, endCellX); i++) 
+                    for(int i = std::min(startCellX, endCellX); i <= std::max(startCellX, endCellX); i++)
                     {
-                        for(int j = std::min(startCellY, endCellY); j <= std::max(startCellY, endCellY); j++) 
+                        for(int j = std::min(startCellY, endCellY); j <= std::max(startCellY, endCellY); j++)
                         {
                             // Update the grid with true for the selected cells
-                            if (i >= 0 && i < numRows && j >= 0 && j < numColumns) 
+                            if (i >= 0 && i < numRows && j >= 0 && j < numColumns)
                             {
                                 grid.cells[j][i] = true;
                             }
                         }
                     }
                 }
-
-                // go to next state
-                if(event.type == SDL_KEYDOWN) 
-                {
-                    currentState = PATH_PLANNING;
-                    state_msg = false; // make it false so we print msg in next state
-                }
             }
         }
 
 
-        // do the path planning. This state does not have any dependency on SDL events
+        // Do the path planning. This state does not have any dependency on SDL events
         if(currentState == PATH_PLANNING)
         {
-
-            // action based on state of the path planner
-            if(a_star.astarState == INIT)
+            for(int s = 0; s < stepsPerFrame; s++)
             {
-                cout << a_star.planner_output[a_star.astarState] << endl;
-
-                // initialize path planning
-                a_star.initPlanner(grid.startCell, grid.goalCell);
-            }
-            else if(a_star.astarState == FINISH)
-            {
-                // cout << a_star.planner_output[a_star.astarState] << endl;
-                continue;
-            }
-            else
-            {
-
-                // do one step of the planner
-                a_star.step(grid.goalCell);
-
-                if(a_star.astarState != EXPLORING)
+                // Action based on state of the path planner
+                if(planner->state == INIT)
                 {
-                    cout << a_star.planner_output[a_star.astarState] << endl;
+                    cout << planner->name() << ": " << planner->stateMessage() << endl;
+
+                    // Initialize path planning
+                    planner->initPlanner(grid.startCell, grid.goalCell);
+                }
+                else if(planner->state == EXPLORING)
+                {
+                    // Do one step of the planner
+                    planner->step();
                 }
 
-                if(a_star.astarState == NO_PATH)
+                if(planner->state == NO_PATH || planner->state == PATH_FOUND)
                 {
-                    // change state to the final one
-                    a_star.astarState = FINISH;
-                }
-                else if(a_star.astarState == PATH_FOUND)
-                {
-                    // path found, store it
-                    path_to_goal = a_star.getPath();
-                    
-                    // we use this to plot the path
-                    path_found = true;
+                    cout << planner->name() << ": " << planner->stateMessage() << endl;
 
-                    // change state to the final one
-                    a_star.astarState = FINISH;
+                    if(planner->state == PATH_FOUND)
+                    {
+                        // Path found, store it
+                        path_to_goal = planner->getPath();
+
+                        // We use this to plot the path
+                        path_found = true;
+                    }
+
+                    // Print this run's diagnostics
+                    cout << "  steps (expansions): " << planner->getStepCount()
+                         << " | expanded cells: " << planner->getExpandedNodes().size()
+                         << " | path cells: " << path_to_goal.size()
+                         << " | path cost (10/14 units): " << pathCostEuclidean(path_to_goal) << endl;
+
+                    // Change state to the final one
+                    planner->state = FINISH;
                 }
+
+                if(planner->state == FINISH)
+                    break;
             }
         }
 
 
 
-        // ------ DRAW BACKGROUND -------------------------------
-
-        // clear the renderer with a white background
+        // Draw background
+        // Clear the renderer with a white background
         SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255); // White (R, G, B, A)
         SDL_RenderClear(renderer);
 
-        // render the grid
+        // Render the grid
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255); // Black grid lines (R, G, B, A)
 
-        // draw horizontal grid lines
-        for (int i = 0; i <= numRows; i++) 
+        // Draw horizontal grid lines
+        for (int i = 0; i <= numRows; i++)
         {
             SDL_RenderDrawLine(renderer, 0, i * cellSize, numColumns * cellSize, i * cellSize);
         }
 
-        // draw vertical grid lines
-        for (int j = 0; j <= numColumns; j++) 
+        // Draw vertical grid lines
+        for (int j = 0; j <= numColumns; j++)
         {
             SDL_RenderDrawLine(renderer, j * cellSize, 0, j * cellSize, numRows * cellSize);
         }
 
-        // ------ DRAW CELLS -------------------------------------
-
-
+        // Draw cells
         // blocked cells
-        for(int i = 0; i < numRows; i++) 
+        for(int i = 0; i < numRows; i++)
         {
-            for (int j = 0; j < numColumns; j++) 
+            for (int j = 0; j < numColumns; j++)
             {
-                if (grid.cells[i][j]) 
+                if (grid.cells[i][j])
                 {
                     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
                     SDL_Rect blockedCell = {j * cellSize, i * cellSize, cellSize, cellSize};
@@ -273,80 +323,71 @@ int main(int argc, char* argv[])
         }
 
 
-        // cells in openList
-        for(int i = 0; i < a_star.openList.size(); i++) 
+        // Frontier cells waiting to be expanded
+        SDL_SetRenderDrawColor(renderer, 40, 122, 165, 255); // Dark Blue (R, G, B, A)
+        for(const std::shared_ptr<Node>& openNode : planner->getFrontierNodes())
         {
-            std::shared_ptr<Node> openNode = a_star.openList[i];
-            SDL_SetRenderDrawColor(renderer, 40, 122, 165, 0); // Dark Blue (R, G, B, A)
             SDL_Rect openCell = {(openNode->col) * cellSize, (openNode->row) * cellSize, cellSize, cellSize};
             SDL_RenderFillRect(renderer, &openCell);
         }
 
 
-        // cells in closedList
-        for(int i = 0; i < a_star.closedList.size(); i++)
+        // Expanded cells
+        SDL_SetRenderDrawColor(renderer, 162, 255, 250, 255); // Light Blue (R, G, B, A)
+        for(const std::shared_ptr<Node>& closedNode : planner->getExpandedNodes())
         {
-            std::shared_ptr<Node> closedNode = a_star.closedList[i];
-            SDL_SetRenderDrawColor(renderer, 162, 255, 250, 0); // Light Blue  (R, G, B, A) Light Blue
             SDL_Rect closedCell = {(closedNode->col) * cellSize, (closedNode->row) * cellSize, cellSize, cellSize};
             SDL_RenderFillRect(renderer, &closedCell);
         }
 
 
-        // current cell
-        if(a_star.currNode_ptr != nullptr)
+        // Current cell (the one expanded in the last step)
+        std::shared_ptr<Node> currNode = planner->getCurrentNode();
+        if(currNode != nullptr && !path_found)
         {
-            // cout << "CURRENT ROW="<< a_star.currNode_ptr->row <<", COL=" << a_star.currNode_ptr->col << endl;
-            SDL_SetRenderDrawColor(renderer, 162, 255, 250, 0.8); // Light Blue  (R, G, B, A) Light Blue
-            SDL_Rect currentCell = {(a_star.currNode_ptr->col) * cellSize, (a_star.currNode_ptr->row) * cellSize, cellSize, cellSize};
+            SDL_SetRenderDrawColor(renderer, 255, 140, 0, 255); // Orange (R, G, B, A)
+            SDL_Rect currentCell = {(currNode->col) * cellSize, (currNode->row) * cellSize, cellSize, cellSize};
             SDL_RenderFillRect(renderer, &currentCell);
-        }            
+        }
 
-        // SDL_SetRenderDrawColor(renderer, 192, 192, 192, 0); // Grey (R, G, B, A)
-        // SDL_SetRenderDrawColor(renderer, 255, 255, 192, 0); // Yellow (R, G, B, A)
-
-        // if we found path, plot it
+        // If we found path, plot it
         if(path_found==true)
         {
+            SDL_SetRenderDrawColor(renderer, 190, 200, 0, 255); // Olive (R, G, B, A)
             for(int i=0; i<path_to_goal.size(); i++)
             {
-                // cout << "drawing the path"<< endl;
-                SDL_SetRenderDrawColor(renderer, 190, 200, 0, 0); // Purple (R, G, B, A)
                 SDL_Rect pathCell = {(path_to_goal[i].col) * cellSize, (path_to_goal[i].row) * cellSize, cellSize, cellSize};
-                SDL_RenderFillRect(renderer, &pathCell);    
+                SDL_RenderFillRect(renderer, &pathCell);
             }
         }
 
-        // cout << path_to_goal.size()<< endl;
-
-        // start cell
-        SDL_SetRenderDrawColor(renderer, 0, 255, 0, 0); // Green (R, G, B, A)
+        // Start cell
+        SDL_SetRenderDrawColor(renderer, 0, 255, 0, 255); // Green (R, G, B, A)
         SDL_Rect startCell = {(start_col) * cellSize, (start_row) * cellSize, cellSize, cellSize};
         SDL_RenderFillRect(renderer, &startCell);
 
-        // goal cell
-        SDL_SetRenderDrawColor(renderer, 255, 0, 0, 0); // Red (R, G, B, A)
+        // Goal cell
+        SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255); // Red (R, G, B, A)
         SDL_Rect goalCell = {(goal_col) * cellSize, (goal_row) * cellSize, cellSize, cellSize};
         SDL_RenderFillRect(renderer, &goalCell);
 
 
-        // frame rate control with defined FPS
+        // Frame rate control with defined FPS
         int frameTime = SDL_GetTicks() - frameStart;
-        if(frameTime < frameDelay) 
+        if(frameTime < frameDelay)
         {
             SDL_Delay(frameDelay - frameTime);
         }
 
-        // update the screen
+        // Update the screen
         SDL_RenderPresent(renderer);
 
     }
 
-    // cleanup and quit
+    // Cleanup and quit
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     SDL_Quit();
 
     return 0;
 }
-
