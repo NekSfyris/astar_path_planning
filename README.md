@@ -1,5 +1,5 @@
 # path_planning
-A simple and interactive platform to test A* path planning. 
+A simple and interactive platform to test the grid path planners A*, BFS, DFS, Dijkstra.
 
 ## System Results
 ![alt text](https://github.com/NekSfyris/path_planning/blob/main/results/sim_example.gif)
@@ -25,10 +25,11 @@ make
 
 ## Run
 ### Project
-To run the project executable after building:
+To run the planner with the visualizer after building (default `astar`):
 ```
 cd build
-./path_planning
+./path_planning          # A*
+./path_planning bfs      # Breadth-First Search
 ```
 
 ### Tests
