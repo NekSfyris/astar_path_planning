@@ -26,9 +26,5 @@ add_executable(${PROJECT_NAME} src/main.cpp)
 target_include_directories(${PROJECT_NAME} PRIVATE ${SDL2_INCLUDE_DIRS})
 target_link_libraries(${PROJECT_NAME} PRIVATE planning_core ${SDL2_LIBRARIES})
 
-# runs every planner on the same map
-add_executable(planner_bench tools/planner_bench.cpp)
-target_link_libraries(planner_bench PRIVATE planning_core)
-
 # Set the output directory to the project root
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR})
