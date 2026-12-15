@@ -37,8 +37,6 @@ void AStar::step()
 
     const Cell& goal = goalCell;
 
-    cout << "*********************************************************** Current step: " << step_counter << endl;
-
     // Cell object to Node objects
     std::shared_ptr<Node> goalNode = std::make_shared<Node>(goal.row, goal.col, 0, 0, nullptr);
 
@@ -101,35 +99,10 @@ void AStar::step()
 
 
     // if current node is the goal node, then we found the path
-    // if(currNode == goalNode)
     if(currNode_ptr->row == goal.row && currNode_ptr->col == goal.col) 
     {
-
-        //THIS RETURNS WRONG PARENT AND CURRENT NODE X, Y
-        // goal_node = last_node; // set the goal node as the current node
-        // goal_node.parent = last_node.parent;
-
-        //THIS RETURNS THE SAME PARENT AND CHILD
         goalNode_ptr = currNode_ptr;
-
-        if(step_counter>0)
-        {
-            cout << "~~~~~~~~~~~~~~~~~~~~~~~" << endl;
-            cout << "TEST ~goalNode_ptr~ row="<< goalNode_ptr->row<<", col=" << goalNode_ptr->col << ", parent_row=" << goalNode_ptr->parent->row << ", parent_col="<< goalNode_ptr->parent->col << ", f_cost="<< goalNode_ptr->f << ", h_cost_to_goal="<< goalNode_ptr->h<< endl;
-            cout << "~~~~~~~~~~~~~~~~~~~~~~~" << endl;
-        }
-
-        //THIS RETURNS THE SAME PARENT AND CHILD
-        if(step_counter>0)
-        {
-            cout << "~~~~~~~~~~~~~~~~~~~~~~~" << endl;
-            cout << "TEST ~currNode_ptr~ row="<< currNode_ptr->row<<", col=" << currNode_ptr->col << ", parent_row=" << currNode_ptr->parent->row << ", parent_col="<< currNode_ptr->parent->col<< endl;
-            cout << "~~~~~~~~~~~~~~~~~~~~~~~" << endl;
-        }
-
-
         state = PATH_FOUND;
-
         return;
     }
 
