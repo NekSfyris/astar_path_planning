@@ -14,12 +14,26 @@
 static void printControls()
 {
     cout << endl << "#####-------------------------------------#####" << endl << endl;
+    cout << "Keys work only while the GRID WINDOW has focus (click on it first), not the terminal." << endl;
     cout << "Draw obstacles with the mouse (click and drag)." << endl;
     cout << "Planners:";
     for(const PlannerEntry& entry : plannerRegistry())
         cout << "  [" << entry.hotkey << "] " << entry.key;
     cout << endl;
-    cout << "ENTER/SPACE : start planning" << endl;
+    cout << "ENTER/SPACE : start planning      C : clear obstacles (while editing)" << endl;
+    cout << "+ / -       : faster / slower     R : back to obstacle editing" << endl;
+    cout << "Pressing a planner key while planning re-runs it on the same map." << endl << endl;
+}
+
+// Physical number key (top row or numpad) to the hotkey character used in the PlannerRegistry.
+// Scancodes are the physical key positions, so this works on any keyboard layout (e.g. Greek).
+static char scancodeToHotkey(SDL_Scancode sc)
+{
+    if(sc >= SDL_SCANCODE_1 && sc <= SDL_SCANCODE_9)
+        return static_cast<char>('1' + (sc - SDL_SCANCODE_1));
+    if(sc >= SDL_SCANCODE_KP_1 && sc <= SDL_SCANCODE_KP_9)
+        return static_cast<char>('1' + (sc - SDL_SCANCODE_KP_1));
+    return 0;
 }
 
 static void updateTitle(SDL_Window* window, const Planner& planner, int stepsPerFrame)
@@ -142,13 +156,15 @@ int main(int argc, char* argv[])
                 quit = true;
             }
 
-            // Keyboard (any state)
-            if(event.type == SDL_KEYDOWN)
+            // Keyboard (any state). Held-down auto-repeat events are ignored
+            if(event.type == SDL_KEYDOWN && !event.key.repeat)
             {
-                SDL_Keycode key = event.key.keysym.sym;
+                // Physical key position, independent of the keyboard layout (Greek, English, ...)
+                SDL_Scancode sc = event.key.keysym.scancode;
 
-                // Planner selection keys ('1', '2', ...). SDL keycodes of printable keys equal their character
-                const PlannerEntry* selected = (key >= 0 && key < 128) ? findPlannerByHotkey(static_cast<char>(key)) : nullptr;
+                // Planner selection keys ('1', '2', ...) on the top row or the numpad
+                char hotkey = scancodeToHotkey(sc);
+                const PlannerEntry* selected = (hotkey != 0) ? findPlannerByHotkey(hotkey) : nullptr;
 
                 if(selected != nullptr)
                 {
@@ -156,34 +172,46 @@ int main(int argc, char* argv[])
                     planner = plannerEntry->create(&grid);
                     path_to_goal.clear();
                     path_found = false;
-                    cout << "Selected planner: " << planner->name() << endl;
-                    // while planning, switching planner immediately re-runs on the same obstacles
+                    cout << ">> Selected planner: " << planner->name()
+                         << (currentState == PATH_PLANNING ? " (re-running on the same map)" : " (press ENTER/SPACE to start)") << endl;
                 }
-                else if(key == SDLK_RETURN || key == SDLK_KP_ENTER || key == SDLK_SPACE)
+                else if(sc == SDL_SCANCODE_RETURN || sc == SDL_SCANCODE_KP_ENTER || sc == SDL_SCANCODE_SPACE)
                 {
                     if(currentState == OBSTACLE_SELECTION)
                     {
                         resetSearch();
                         currentState = PATH_PLANNING;
+                        cout << ">> Planning started with " << planner->name() << endl;
                     }
                 }
-                else if(key == SDLK_r)
+                else if(sc == SDL_SCANCODE_R)
                 {
                     resetSearch();
                     currentState = OBSTACLE_SELECTION;
-                    cout << "Back to obstacle editing. Press ENTER/SPACE to plan again." << endl;
+                    cout << ">> Back to obstacle editing. Press ENTER/SPACE to plan again." << endl;
                 }
-                else if(key == SDLK_c && currentState == OBSTACLE_SELECTION)
+                else if(sc == SDL_SCANCODE_C)
                 {
-                    grid.cells.assign(numRows, std::vector<bool>(numColumns, false));
+                    if(currentState == OBSTACLE_SELECTION)
+                    {
+                        grid.cells.assign(numRows, std::vector<bool>(numColumns, false));
+                        cout << ">> Obstacles cleared." << endl;
+                    }
+                    else
+                    {
+                        cout << ">> C works only while editing. Press R first." << endl;
+                    }
                 }
-                else if(key == SDLK_PLUS || key == SDLK_EQUALS || key == SDLK_KP_PLUS)
+                // '+' is Shift+'=' on most layouts, so the '=' key alone also speeds up
+                else if(sc == SDL_SCANCODE_EQUALS || sc == SDL_SCANCODE_KP_PLUS)
                 {
                     stepsPerFrame = std::min(stepsPerFrame * 2, 512);
+                    cout << ">> Speed: " << stepsPerFrame << " steps/frame" << endl;
                 }
-                else if(key == SDLK_MINUS || key == SDLK_KP_MINUS)
+                else if(sc == SDL_SCANCODE_MINUS || sc == SDL_SCANCODE_KP_MINUS)
                 {
                     stepsPerFrame = std::max(stepsPerFrame / 2, 1);
+                    cout << ">> Speed: " << stepsPerFrame << " steps/frame" << endl;
                 }
 
                 updateTitle(window, *planner, stepsPerFrame);
