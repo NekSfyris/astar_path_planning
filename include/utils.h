@@ -15,7 +15,7 @@ struct Node
     int row;            // node's row position
     int col;            // node's col position
     int g;              // cost from the start node to this node
-    int h;              // heuristic (estimated cost to goal)
+    int h;              // heuristic, the estimated cost to the goal
     int f;              // total cost = g + h
     std::shared_ptr<Node> parent;       // parent node
 

@@ -21,7 +21,7 @@ std::vector<Node> Grid::getNeighborCells(std::shared_ptr<Node> node) const
     const int curr_x = node->row;
     const int curr_y = node->col;
 
-    // movements from current node to neighbor ones in 2D vector. Includes (up, down, left, right, diagonals)
+    // moves to the 8 neighbors, up, down, left, right and the diagonals
     const int movements[8][2] = {{0, -1}, {0, 1}, {-1, 0}, {1, 0}, // up, down, left, right
                                  {-1, -1}, {1, -1}, {-1, 1}, {1, 1}}; // diagonals
 

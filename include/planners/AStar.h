@@ -8,18 +8,18 @@
 #include "planners/Planner.h"
 
 
-// A* algorithm. Expands the open node with the lowest f = g + h
-// G = Euclidean move cost so far (straight = 10, diagonal = 14)
-// H = octile distance to the goal (exact cost on an empty 8-connected grid, so it never overestimates)
+// A* search. Each step expands the open node with the lowest f = g + h.
+// g is the travel cost so far, 10 for a straight move and 14 for a diagonal one.
+// h is the octile distance to the goal. It is the exact cost on an empty 8-connected grid
+// so it never overestimates.
 //
-// Data structures:
-//  - open set: binary min-heap (std::push_heap / std::pop_heap on a vector), O(log n) to get the best node
-//  - per-cell lookup tables (one slot per grid cell), O(1) to know if a cell is unseen/open/closed and its best g
-//  - when a cheaper route to an open cell is found, a new heap entry is pushed and the old one is skipped
-//    later as "stale" (lazy deletion), which is simpler and faster than searching inside the heap
+// The open set is a binary min-heap kept in a vector, so getting the best node is O(log n).
+// Lookup tables with one slot per cell tell in O(1) whether a cell is unseen, open or closed.
+// When a cheaper route to an open cell shows up we push a new heap entry and skip the old one
+// later when it is popped. This is simpler and faster than searching inside the heap.
 //
-// The octile heuristic is consistent, so a closed cell can never be reached more cheaply later:
-// closed cells are final and are never reopened.
+// Because the heuristic is consistent a closed cell can never be reached more cheaply later,
+// so closed cells are final and never reopened.
 class AStar : public Planner {
 public:
     explicit AStar(Grid* grid) : Planner(grid) {} // constructor

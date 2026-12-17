@@ -25,8 +25,8 @@ static void printControls()
     cout << "Pressing a planner key while planning re-runs it on the same map." << endl << endl;
 }
 
-// Physical number key (top row or numpad) to the hotkey character used in the PlannerRegistry.
-// Scancodes are the physical key positions, so this works on any keyboard layout (e.g. Greek).
+// map a physical number key on the top row or numpad to the planner hotkey.
+// Scancodes follow key position so this works on any layout, Greek included
 static char scancodeToHotkey(SDL_Scancode sc)
 {
     if(sc >= SDL_SCANCODE_1 && sc <= SDL_SCANCODE_9)

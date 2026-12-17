@@ -8,12 +8,10 @@
 #include "planners/Planner.h"
 
 
-// Breadth-First Search.
-//
-// Expands cells in order of discovery (FIFO queue), so the search grows as a
-// uniform "wave" around the start. On this 8-connected grid every move counts
-// as one hop, so BFS returns the path with the FEWEST MOVES, which is not
-// necessarily the shortest in distance (a diagonal costs 14, a straight 10).
+// Breadth-first search. Cells are expanded in the order they were discovered,
+// so the search spreads out evenly around the start. Every move counts as one hop,
+// which means BFS finds the path with the fewest moves. That is not always the shortest
+// one in distance since a diagonal move costs 14 and a straight one costs 10.
 // It ignores move costs and uses no heuristic.
 class BFS : public Planner {
 public:

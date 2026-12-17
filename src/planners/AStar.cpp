@@ -50,9 +50,8 @@ void AStar::step()
     if(state != EXPLORING)
         return;
 
-    // Pop the best open entry. Entries that are no longer valid (the cell was
-    // closed already, or a cheaper route was found after this entry was pushed)
-    // are "stale" and are simply skipped.
+    // pop the best open entry. Skip it if the cell is already closed or a cheaper
+    // route was found after it was pushed
     bool found = false;
     OpenEntry best{};
     while(!openHeap.empty())

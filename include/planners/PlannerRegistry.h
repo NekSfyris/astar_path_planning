@@ -11,7 +11,7 @@
 
 // One entry per available planner
 struct PlannerEntry {
-    std::string key;           // CLI name, for example "astar", "bfs"
+    std::string key;           // CLI name, for example astar or bfs
     char hotkey;               // key that selects it in the visualizer, for example '1'
     std::function<std::unique_ptr<Planner>(Grid*)> create;
 };

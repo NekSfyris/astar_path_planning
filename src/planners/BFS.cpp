@@ -8,7 +8,7 @@ void BFS::initPlanner(const Cell& start, const Cell& goal)
 
     discovered.assign(grid->getNumRows(), std::vector<bool>(grid->getNumColumns(), false));
 
-    // g holds the number of moves from the start; BFS uses no heuristic (h = 0)
+    // g counts the moves from the start and h is always 0 since BFS has no heuristic
     std::shared_ptr<Node> startNode = std::make_shared<Node>(start.row, start.col, 0, 0, nullptr);
     discovered[start.row][start.col] = true;
 

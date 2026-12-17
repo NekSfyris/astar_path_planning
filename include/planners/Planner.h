@@ -11,7 +11,7 @@
 #include "utils.h"
 
 
-// common interface for every grid planner (A*, BFS, DFS, Dijkstra, etc.).
+// common interface for every grid planner like A*, BFS, DFS or Dijkstra
 class Planner {
 public:
     explicit Planner(Grid* grid) : grid(grid) {}
