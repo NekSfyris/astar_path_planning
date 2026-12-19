@@ -1,14 +1,14 @@
 #include "Grid.h"
 
 
-Grid::Grid() : numRows(80), numColumns(80) 
+Grid::Grid() : numRows(80), numColumns(80)
 {
     // Initialize the grid with the specified number of rows and columns
     cells.resize(numRows, std::vector<bool>(numColumns, false));
 }
 
 
-Grid::Grid(int numRows, int numColumns) : numRows(numRows), numColumns(numColumns) 
+Grid::Grid(int numRows, int numColumns) : numRows(numRows), numColumns(numColumns)
 {
     // Initialize the grid with the specified number of rows and columns
     cells.resize(numRows, std::vector<bool>(numColumns, false));
@@ -18,33 +18,36 @@ Grid::Grid(int numRows, int numColumns) : numRows(numRows), numColumns(numColumn
 std::vector<Node> Grid::getNeighborCells(std::shared_ptr<Node> node) const
 {
     std::vector<Node> neighbor_cells;
+    neighbor_cells.reserve(8);
     const int curr_x = node->row;
     const int curr_y = node->col;
 
-    // moves to the 8 neighbors, up, down, left, right and the diagonals
+    // moves from the current node to its neighbours, the four straight ones and the four diagonals
     const int movements[8][2] = {{0, -1}, {0, 1}, {-1, 0}, {1, 0}, // up, down, left, right
                                  {-1, -1}, {1, -1}, {-1, 1}, {1, 1}}; // diagonals
 
     // for all neighbor movements
-    for(int i = 0; i < 8; i++) 
+    for(int i = 0; i < 8; i++)
     {
-        int newX = curr_x + movements[i][0];
-        int newY = curr_y + movements[i][1];
+        int dx = movements[i][0];
+        int dy = movements[i][1];
+        int newX = curr_x + dx;
+        int newY = curr_y + dy;
 
-        // if new movement is within the grid bounds and not blocked
-        if(isValidCell(newX, newY, numRows, numColumns) && !isCellBlocked(newX, newY))
+        // new movement must be within the grid bounds and not blocked
+        if(!isValidCell(newX, newY, numRows, numColumns) || isCellBlocked(newX, newY))
+            continue;
+
+        // a diagonal move needs both cells it passes next to be free, otherwise it cuts a corner
+        if(!allowCornerCutting && dx != 0 && dy != 0)
         {
-            Grid grid;
-
-            // Cell curr_node(node->row,  node->col, numRows, numColumns);
-            Node startNode = {grid.startCell.row, grid.startCell.col, 0, 0, nullptr};
-            Node goalNode = {grid.goalCell.row, grid.goalCell.col, 0, 0, nullptr};
-
-            Node neighbor = {newX, newY, calcCostEuclidean(startNode, node), calcHeuristicEuclidean(node, goalNode), nullptr};
-            neighbor_cells.push_back(neighbor);
-            // std::shared_ptr<Node> neighbor = std::make_shared<Node>(newX, newY, 0, 0, nullptr);
-            // neighbor_cells.push_back(neighbor);
+            if(isCellBlocked(curr_x + dx, curr_y) || isCellBlocked(curr_x, curr_y + dy))
+                continue;
         }
+
+        // The grid only reports which cells are reachable. Each planner computes its own
+        // g and h costs for them, so they start at 0 here.
+        neighbor_cells.push_back(Node(newX, newY, 0, 0, nullptr));
     }
 
     return neighbor_cells;
@@ -52,10 +55,10 @@ std::vector<Node> Grid::getNeighborCells(std::shared_ptr<Node> node) const
 
 
 
-bool Grid::isCellBlocked(int row, int col) const 
+bool Grid::isCellBlocked(int row, int col) const
 {
     // Check if the provided cell is within bounds
-    if(isValidCell(row, col, numRows, numColumns)) 
+    if(isValidCell(row, col, numRows, numColumns))
     {
         return cells[row][col];
     }
@@ -64,22 +67,41 @@ bool Grid::isCellBlocked(int row, int col) const
     return true;
 }
 
-void Grid::setCellBlocked(int row, int col) 
+void Grid::setCellBlocked(int row, int col)
 {
     // Check if the provided cell is within bounds
-    // if(isValidCell(row, col, *this))
-    if(isValidCell(row, col, numRows, numColumns)) 
+    if(isValidCell(row, col, numRows, numColumns))
     {
         cells[row][col] = true;
     }
 }
 
-int Grid::getNumRows() const 
+void Grid::setCellFree(int row, int col)
+{
+    if(isValidCell(row, col, numRows, numColumns))
+    {
+        cells[row][col] = false;
+    }
+}
+
+void Grid::clearObstacles()
+{
+    cells.assign(numRows, std::vector<bool>(numColumns, false));
+}
+
+void Grid::resize(int newRows, int newColumns)
+{
+    numRows = newRows;
+    numColumns = newColumns;
+    cells.assign(numRows, std::vector<bool>(numColumns, false));
+}
+
+int Grid::getNumRows() const
 {
     return numRows;
 }
 
-int Grid::getNumColumns() const 
+int Grid::getNumColumns() const
 {
     return numColumns;
 }
