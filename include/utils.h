@@ -49,7 +49,7 @@ enum PlannerState
     FINISH
 };
 
-// check i cell is inside the boundaries of the defined grid
+// check if a cell is inside the boundaries of the defined grid
 inline bool isValidCell(int x, int y, int numRows, int numColumns) 
 {
     return (x >= 0 && x < numRows && y >= 0 && y < numColumns);
@@ -96,7 +96,7 @@ inline int calcCostEuclidean(const Node& current, const Node& neighbor)
 
 inline int calcCostManhattan(const Node& current, const Node& neighbor)
 {
-    // Manhattan distance (sum of absolute differences in x and y)
+    // Manhattan distance, the sum of the absolute differences in x and y
     int dx = std::abs(neighbor.row - current.row);
     int dy = std::abs(neighbor.col - current.col);
 
@@ -142,7 +142,7 @@ inline int calcHeuristicEuclidean(const Node& current, std::shared_ptr<Node> goa
 
 inline int calcHeuristicEuclidean(std::shared_ptr<Node> current, const Node& goal)
 {
-    // Manhattan distance (sum of absolute differences in x and y)
+    // Manhattan distance, the sum of the absolute differences in x and y
     int dx = goal.row - current->row;
     int dy = goal.col - current->col;
 
@@ -157,7 +157,7 @@ inline int calcHeuristicEuclidean(std::shared_ptr<Node> current, const Node& goa
 
 inline int calcHeuristicManhattan(const Node& current, const Node& goal)
 {
-    // Manhattan distance (sum of absolute differences in x and y)
+    // Manhattan distance, the sum of the absolute differences in x and y
     int dx = std::abs(goal.row - current.row);
     int dy = std::abs(goal.col - current.col);
 
