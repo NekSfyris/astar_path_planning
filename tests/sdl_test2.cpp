@@ -39,11 +39,11 @@ int main(int argc, char* argv[]) {
         }
 
         // Clear the renderer with a white background
-        SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255); // White (R, G, B, A)
+        SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255); // white in RGBA
         SDL_RenderClear(renderer);
 
         // Render the grid
-        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255); // Black grid lines (R, G, B, A)
+        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255); // black grid lines in RGBA
 
         // Draw horizontal grid lines
         for (int i = 0; i <= numRows; i++) {
@@ -56,7 +56,7 @@ int main(int argc, char* argv[]) {
         }
 
         // Fill specific cells with color
-        SDL_SetRenderDrawColor(renderer, 0, 0, 255, 255); // Blue (R, G, B, A)
+        SDL_SetRenderDrawColor(renderer, 0, 0, 255, 255); // blue in RGBA
         SDL_Rect blueCell = {4 * cellSize, 3 * cellSize, cellSize, cellSize};
         SDL_RenderFillRect(renderer, &blueCell);
 

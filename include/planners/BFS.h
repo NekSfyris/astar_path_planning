@@ -8,10 +8,12 @@
 #include "planners/Planner.h"
 
 
-// Breadth-first search. Cells are expanded in the order they were discovered,
-// so the search spreads out evenly around the start. Every move counts as one hop,
-// which means BFS finds the path with the fewest moves. That is not always the shortest
-// one in distance since a diagonal move costs 14 and a straight one costs 10.
+// Breadth first search
+//
+// Expands cells in the order they were discovered using a FIFO queue, so the search grows
+// as an even wave around the start. Every move counts as one hop on this 8-connected grid,
+// so BFS returns the path with the fewest moves. That is not always the shortest path in
+// distance, because a diagonal step costs 14 and a straight one 10.
 // It ignores move costs and uses no heuristic.
 class BFS : public Planner {
 public:
@@ -28,8 +30,8 @@ public:
 
 private:
     std::deque<std::shared_ptr<Node>> frontier;      // FIFO queue of discovered, not yet expanded nodes
-    std::vector<std::shared_ptr<Node>> expanded;     // nodes already expanded (for drawing)
-    std::vector<std::vector<bool>> discovered;       // O(1) check: cell already queued or expanded
+    std::vector<std::shared_ptr<Node>> expanded;     // nodes already expanded, used for drawing
+    std::vector<std::vector<bool>> discovered;       // constant time check whether a cell is already queued or expanded
 };
 
 #endif

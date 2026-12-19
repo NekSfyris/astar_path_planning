@@ -11,7 +11,7 @@ struct Node {
     int row;            // node's row position
     int col;            // node's col position
     int g;              // cost from the start node to this node
-    int h;              // heuristic (estimated cost to goal)
+    int h;              // heuristic, the estimated cost to the goal
     int f;              // total cost = g + h
     std::shared_ptr<Node> parent;       // parent node
 
@@ -106,7 +106,7 @@ int main()
         std::shared_ptr<Node> TESTcurrNode = openListPtr[indexForNewNode1];
         std::cout << "TESTcurrNode assigned to index " << indexForNewNode1 << " in openList." << " Child_row= " << TESTcurrNode->row << ", parent_row= " << TESTcurrNode->parent->row << std::endl;
 
-        // ... (Perform operations with TESTcurrNode pointing to the new node1 if needed)
+        // ... perform operations with TESTcurrNode pointing to the new node1 if needed
     } else {
         std::cout << "Index to assign for TESTcurrNode (new node1) is out of bounds." << std::endl;
     }

@@ -33,7 +33,7 @@ void AStar::initPlanner(const Cell& start, const Cell& goal)
     // add the start node to the open set
     std::shared_ptr<Node> goalNode = std::make_shared<Node>(goal.row, goal.col, 0, 0, nullptr);
     std::shared_ptr<Node> startNode = std::make_shared<Node>(start.row, start.col, 0, 0, nullptr);
-    startNode->h = calcHeuristicEuclidean(startNode, goalNode);
+    startNode->h = useHeuristic ? calcHeuristicEuclidean(startNode, goalNode) : 0;
     startNode->f = startNode->g + startNode->h;
 
     const int startIndex = toIndex(start.row, start.col);
@@ -50,8 +50,9 @@ void AStar::step()
     if(state != EXPLORING)
         return;
 
-    // pop the best open entry. Skip it if the cell is already closed or a cheaper
-    // route was found after it was pushed
+    // Pop the best open entry. Entries that are no longer valid are stale and get skipped.
+    // An entry is stale when its cell was closed already or a cheaper route was found
+    // after the entry was pushed.
     bool found = false;
     OpenEntry best{};
     while(!openHeap.empty())
@@ -67,7 +68,7 @@ void AStar::step()
         }
     }
 
-    // open set exhausted: every reachable cell was expanded without meeting the goal
+    // the open set is empty, so every reachable cell was expanded without reaching the goal
     if(!found)
     {
         state = NO_PATH;
@@ -95,7 +96,7 @@ void AStar::step()
     {
         const int index = toIndex(neighbor.row, neighbor.col);
 
-        // closed cells are final (consistent heuristic)
+        // closed cells are final because the heuristic is consistent
         if(status[index] == CLOSED)
             continue;
 
@@ -106,7 +107,7 @@ void AStar::step()
         {
             // first time we reach this cell
             std::shared_ptr<Node> node = std::make_shared<Node>(neighbor.row, neighbor.col, tentative_g_cost, 0, currNode_ptr);
-            node->h = calcHeuristicEuclidean(node, goalNode);
+            node->h = useHeuristic ? calcHeuristicEuclidean(node, goalNode) : 0;
             node->f = node->g + node->h;
 
             nodes[index] = node;
@@ -115,7 +116,7 @@ void AStar::step()
         }
         else if(tentative_g_cost < nodes[index]->g)
         {
-            // cheaper route to an open cell: update it and push a fresh heap entry
+            // cheaper route to an open cell, so update it and push a fresh heap entry
             std::shared_ptr<Node>& node = nodes[index];
             node->g = tentative_g_cost;
             node->f = node->g + node->h; // h does not change

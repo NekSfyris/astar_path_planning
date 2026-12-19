@@ -22,7 +22,7 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    // Load an image (you should have "rectangle.png" in the same directory)
+    // load an image, rectangle.png has to be in the same directory
     SDL_Surface* imageSurface = IMG_Load("rectangle.png");
     if (imageSurface == nullptr) {
         SDL_Log("Image could not be loaded! SDL_Error: %s\n", SDL_GetError());

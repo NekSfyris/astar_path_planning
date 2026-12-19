@@ -8,7 +8,7 @@ void BFS::initPlanner(const Cell& start, const Cell& goal)
 
     discovered.assign(grid->getNumRows(), std::vector<bool>(grid->getNumColumns(), false));
 
-    // g counts the moves from the start and h is always 0 since BFS has no heuristic
+    // g holds the number of moves from the start. BFS uses no heuristic so h stays 0
     std::shared_ptr<Node> startNode = std::make_shared<Node>(start.row, start.col, 0, 0, nullptr);
     discovered[start.row][start.col] = true;
 
@@ -28,15 +28,15 @@ void BFS::step()
     if(state != EXPLORING)
         return;
 
-    // queue exhausted: every reachable cell was expanded without meeting the goal
+    // the queue is empty, so every reachable cell was expanded without reaching the goal
     if(frontier.empty())
     {
         state = NO_PATH;
         return;
     }
 
-    // take the OLDEST discovered node (FIFO). This is the only line that
-    // makes this BFS; popping from the back instead would make it a DFS.
+    // take the oldest discovered node from the front of the queue. This is the only line that
+    // makes this BFS, popping from the back instead would turn it into DFS.
     currNode_ptr = frontier.front();
     frontier.pop_front();
     expanded.push_back(currNode_ptr);
@@ -49,9 +49,9 @@ void BFS::step()
 
         std::shared_ptr<Node> child = std::make_shared<Node>(neighbor.row, neighbor.col, currNode_ptr->g + 1, 0, currNode_ptr);
 
-        // Goal test on discovery: in BFS the first time a cell is reached is
-        // already through a fewest-moves route, so we can stop right here
-        // instead of waiting a whole extra layer for it to be expanded.
+        // The goal test happens on discovery. In BFS the first time a cell is reached is already
+        // through a route with the fewest moves, so the search can stop right here instead of
+        // waiting a whole extra layer for the goal to be expanded.
         if(neighbor.row == goalCell.row && neighbor.col == goalCell.col)
         {
             goalNode_ptr = child;

@@ -3,15 +3,15 @@
 
 using namespace std;
 
-// Some links explaining why i have the below problem with pointers and parent data:
-// - https://stackoverflow.com/questions/67839175/c-values-of-pointers-are-wrong-after-return
-// - https://stackoverflow.com/questions/7464372/pointer-problem-using-vector-containing-structs?rq=3
+// Some links explaining why i have the below problem with pointers and parent data
+// - stackoverflow.com/questions/67839175/c-values-of-pointers-are-wrong-after-return
+// - stackoverflow.com/questions/7464372/pointer-problem-using-vector-containing-structs?rq=3
 
 struct Node {
     int row;            // node's row position
     int col;            // node's col position
     int g;              // cost from the start node to this node
-    int h;              // heuristic (estimated cost to goal)
+    int h;              // heuristic, the estimated cost to the goal
     int f;              // total cost = g + h
     Node* parent;       // parent node
 };
@@ -58,7 +58,7 @@ int main() {
 
         node1 = new Node{2, 2, 1, 1, 1, node1};
         openList.push_back(*node1);
-        // ... (Perform operations with node1 if needed)
+        // ... perform operations with node1 if needed
 
         node1 = new Node{3,3, 2,2,2, node1};
         openList.push_back(*node1);
@@ -74,7 +74,7 @@ int main() {
         Node* TESTcurrNode = &openList[indexToAssign];
         std::cout << "TESTcurrNode assigned to index " << indexToAssign << " in openList." << " Child_row= " << TESTcurrNode->row << ", parent_row= " << TESTcurrNode->parent->row << std::endl;
 
-        // ... (Perform operations with TESTcurrNode if needed)
+        // ... perform operations with TESTcurrNode if needed
     } else {
         std::cout << "Index to assign for TESTcurrNode is out of bounds." << std::endl;
     }
@@ -91,7 +91,7 @@ int main() {
         Node* TESTcurrNode = &openList[indexForNewNode1];
         std::cout << "TESTcurrNode assigned to index " << indexForNewNode1 << " in openList." << " Child_row= " << TESTcurrNode->row << ", parent_row= " << TESTcurrNode->parent->row << std::endl;
 
-        // ... (Perform operations with TESTcurrNode pointing to the new node1 if needed)
+        // ... perform operations with TESTcurrNode pointing to the new node1 if needed
     } else {
         std::cout << "Index to assign for TESTcurrNode (new node1) is out of bounds." << std::endl;
     }
@@ -105,7 +105,7 @@ int main() {
         Node* TESTcurrNode = &openList[indexToAssign];
         std::cout << "TESTcurrNode assigned to index " << indexToAssign << " in openList." << " Child_row= " << TESTcurrNode->row << ", parent_row= " << TESTcurrNode->parent->row << std::endl;
 
-        // ... (Perform operations with TESTcurrNode if needed)
+        // ... perform operations with TESTcurrNode if needed
     } else {
         std::cout << "Index to assign for TESTcurrNode is out of bounds." << std::endl;
     }
@@ -118,7 +118,7 @@ int main() {
         std::cout << "TEST" << std::endl;
         std::cout << "TESTcurrNode assigned to index " << indexToAssign << " in openList." << " Child_row= " << TESTcurrNode->row << ", parent_row= " << TESTcurrNode->parent->row << std::endl;
 
-        // ... (Perform operations with TESTcurrNode if needed)
+        // ... perform operations with TESTcurrNode if needed
     } else {
         std::cout << "Index to assign for TESTcurrNode is out of bounds." << std::endl;
     }
@@ -133,7 +133,7 @@ int main() {
         Node* TESTcurrNode = &openList[indexToAssign];
         std::cout << "TESTcurrNode assigned to index " << indexToAssign << " in openList." << " Child_row= " << TESTcurrNode->row << ", parent_row= " << TESTcurrNode->parent->row << std::endl;
 
-        // ... (Perform operations with TESTcurrNode if needed)
+        // ... perform operations with TESTcurrNode if needed
     } else {
         std::cout << "Index to assign for TESTcurrNode is out of bounds." << std::endl;
     }
