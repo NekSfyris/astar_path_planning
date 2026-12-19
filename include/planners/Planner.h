@@ -11,7 +11,7 @@
 #include "utils.h"
 
 
-// common interface for every grid planner like A*, BFS, DFS or Dijkstra
+// common interface for every grid planner, such as A*, BFS, DFS and Dijkstra
 class Planner {
 public:
     explicit Planner(Grid* grid) : grid(grid) {}
@@ -34,11 +34,17 @@ public:
     std::vector<Cell> getPath(); // follows parent pointers back from the goal
     int getStepCount() const { return step_counter; }
 
-    // clear the search so the planner can run again. We keeps the grid
+    // clear the search so the planner can run again. The grid is kept
     virtual void reset();
 
-    // // for incremental planners (D*, D* Lite, LPA*): called when cells change after a search has started
-    // virtual void onCellsChanged(const std::vector<Cell>& /*changed*/) {}
+    // incremental replanning for D* Lite
+    // Planners that can repair an existing search instead of starting over return true here.
+    virtual bool supportsReplanning() const { return false; }
+
+    // Called after a search has run, when cells were blocked or freed or the start moved.
+    // Returns true if the planner repairs its search, which sets the state back to EXPLORING so
+    // that step continues. Returns false if the caller has to restart the search from scratch.
+    virtual bool replan(const Cell& /*newStart*/, const std::vector<Cell>& /*changed*/) { return false; }
 
     // current state of the planner
     PlannerState state = INIT;
@@ -62,7 +68,8 @@ protected:
     std::vector<Cell> path_to_goal; // final path
 };
 
-// compute length of a path in the same units as G cost from A* (straight = 10, diagonal = 14), so paths from different planners can be compared fairly
+// length of a path in the same units as the A* g cost, 10 for a straight step and 14 for a
+// diagonal, so paths from different planners can be compared fairly
 inline int pathCostEuclidean(const std::vector<Cell>& path)
 {
     int cost = 0;
