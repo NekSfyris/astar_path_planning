@@ -33,7 +33,7 @@ void AStar::initPlanner(const Cell& start, const Cell& goal)
     // add the start node to the open set
     std::shared_ptr<Node> goalNode = std::make_shared<Node>(goal.row, goal.col, 0, 0, nullptr);
     std::shared_ptr<Node> startNode = std::make_shared<Node>(start.row, start.col, 0, 0, nullptr);
-    startNode->h = useHeuristic ? calcHeuristicEuclidean(startNode, goalNode) : 0;
+    startNode->h = calcHeuristicEuclidean(startNode, goalNode);
     startNode->f = startNode->g + startNode->h;
 
     const int startIndex = toIndex(start.row, start.col);
@@ -107,7 +107,7 @@ void AStar::step()
         {
             // first time we reach this cell
             std::shared_ptr<Node> node = std::make_shared<Node>(neighbor.row, neighbor.col, tentative_g_cost, 0, currNode_ptr);
-            node->h = useHeuristic ? calcHeuristicEuclidean(node, goalNode) : 0;
+            node->h = calcHeuristicEuclidean(node, goalNode);
             node->f = node->g + node->h;
 
             nodes[index] = node;

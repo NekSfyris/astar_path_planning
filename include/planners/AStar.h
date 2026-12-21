@@ -33,13 +33,7 @@ public:
 
     void reset() override;
 
-protected:
-    // Dijkstra reuses this class with the heuristic switched off, so h is always 0
-    AStar(Grid* grid, bool useHeuristic) : Planner(grid), useHeuristic(useHeuristic) {}
-
 private:
-    bool useHeuristic = true;
-
     // one entry of the open heap. g is stored to detect stale entries
     struct OpenEntry {
         int f;

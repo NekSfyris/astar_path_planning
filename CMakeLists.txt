@@ -20,6 +20,7 @@ add_library(planning_core STATIC
     src/planners/BFS.cpp
     src/planners/DFS.cpp
     src/planners/DStarLite.cpp
+    src/planners/Dijkstra.cpp
 )
 target_include_directories(planning_core PUBLIC include)
 
