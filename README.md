@@ -67,7 +67,7 @@ cd build
 make
 ctest --output-on-failure
 ```
-s
+
 ### SDL tests
 Compile the code with C++ compiler:
 ```
